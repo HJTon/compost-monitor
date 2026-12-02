@@ -44,6 +44,16 @@ body {
   animation: slide-up 0.3s ease-out;
 }
 
+@keyframes pop {
+  0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+  70% { transform: scale(1.15) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.animate-pop {
+  animation: pop 0.3s ease-out;
+}
+
 .animate-pulse-slow {
   animation: pulse-slow 2s ease-in-out infinite;
 }

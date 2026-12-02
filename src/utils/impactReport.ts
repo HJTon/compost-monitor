@@ -92,6 +92,33 @@ export async function fetchImpact(code: string, signal?: AbortSignal): Promise<F
   }
 }
 
+// ───────────── whole of Green Loop (/impact) ─────────────
+
+export const NETWORK_IMPACT_API = import.meta.env.VITE_NETWORK_IMPACT_API || 'https://green-loop-collections.netlify.app/.netlify/functions/network-impact';
+
+/** Every business's report summed (no business names). Shape shared with ImpactReport where it overlaps. */
+export interface NetworkImpact {
+  business: string;
+  network: { businesses: number; piles: number; farms: string[]; failed: number };
+  settings: ImpactReport['settings'];
+  months: MonthRow[];
+  totals: ImpactReport['totals'];
+  firstCollection: string | null;
+  latestCollection: string | null;
+  methodology: ImpactReport['methodology'];
+  generatedAt: string;
+}
+
+export async function fetchNetworkImpact(signal?: AbortSignal): Promise<{ status: 'ok'; report: NetworkImpact } | { status: 'error' }> {
+  try {
+    const res = await fetch(NETWORK_IMPACT_API, { signal });
+    if (!res.ok) return { status: 'error' };
+    return { status: 'ok', report: (await res.json()) as NetworkImpact };
+  } catch {
+    return { status: 'error' };
+  }
+}
+
 // ───────────── year grouping (client-side, any start month) ─────────────
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

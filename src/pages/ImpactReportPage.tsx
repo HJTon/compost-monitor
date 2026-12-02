@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Download, FileText, Loader2, Table2, X } from 'lucide-react';
+import { Download, FileText, Loader2, Table2 } from 'lucide-react';
+import { BarChart, ConservativeNote, FunPerspective, Logo, Tile } from '@/components/ImpactParts';
 import {
   type ImpactReport, DEFAULT_COMPOSTING_FACTOR, DIVERSION_NOTE, MONTH_LONG, SCOPE3_NOTE, SDG_TAGS, SDG_TITLE,
   compostDestinationLine, defaultStatementYear, downloadImpactCsv, fetchImpact, fmt1, fmtDate, fmtInt, fmtKg, fmtMass, fmtMonth,
@@ -27,88 +28,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Logo({ className = '' }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-white overflow-hidden shrink-0 ${className}`}>
-      <img src="/green-loop-logo.jpg" alt="Green Loop" className="w-full h-full object-cover scale-[1.24]" />
-    </div>
-  );
-}
-
 function Brand() {
   return (
     <div className="flex items-center gap-2 text-white/80 text-xs font-medium">
       <Logo className="w-7 h-7" /> Green Loop &middot; Sustainable Taranaki
-    </div>
-  );
-}
-
-/** The "*" next to the headline CO2e figure: opens a small card with the conservative official figure. */
-function ConservativeNote({ official, ours }: { official: number; ours: number }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', close);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
-  }, [open]);
-  return (
-    <span ref={ref} className="inline-block align-top">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-label="About this figure"
-        className="ml-0.5 text-green-primary text-xl font-bold leading-none hover:text-green-dark"
-      >*</button>
-      {open && (
-        <span role="dialog" className="absolute z-20 left-3 right-3 sm:right-auto sm:w-96 top-[4.75rem] rounded-xl border border-gray-200 bg-white shadow-lg p-3 text-left text-xs font-normal text-gray-600 leading-snug">
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"><X size={14} /></button>
-          <span className="block font-semibold text-gray-800 pr-5">Conservative figure: {fmtMass(official)}</span>
-          <span className="block mt-1">
-            Our {fmtMass(ours)} reflects Green Loop&apos;s four-week bokashi pre-fermentation, which leaves very little methane when the waste is composted.
-            Using the NZ Ministry for the Environment&apos;s standard composting factor instead, which assumes ordinary composting methane, the saving is {fmtMass(official)}.
-            Use the conservative figure if your reporting requires official factors.
-          </span>
-        </span>
-      )}
-    </span>
-  );
-}
-
-function Tile({ label, value, sub, accent, note }: { label: string; value: string; sub?: string; accent?: boolean; note?: React.ReactNode }) {
-  return (
-    <div className={`relative rounded-2xl border p-4 ${accent ? 'bg-white border-green-primary/30' : 'bg-white border-gray-200'}`}>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-2xl font-bold text-green-primary mt-1 leading-tight">{value}{note}</p>
-      {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
-    </div>
-  );
-}
-
-function BarChart({ months }: { months: ImpactReport['months'] }) {
-  const max = Math.max(1, ...months.map((m) => m.kg));
-  return (
-    <div className="overflow-x-auto">
-      <div className="flex items-end gap-1 h-36 min-w-max pt-2">
-        {months.map((m) => (
-          <div key={m.month} className="flex flex-col items-center justify-end h-full w-8" title={`${fmtMonth(m.month)}: ${fmtKg(m.kg)}`}>
-            <span className="text-[9px] text-gray-500 leading-none mb-0.5">{m.kg > 0 ? fmtInt(m.kg) : ''}</span>
-            <div className="w-5 bg-green-primary rounded-t" style={{ height: `${Math.max(m.kg > 0 ? 2 : 0, (m.kg / max) * 100)}%` }} />
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-1 min-w-max border-t border-gray-200 pt-1">
-        {months.map((m) => (
-          <span key={m.month} className="w-8 text-center text-[9px] text-gray-500 leading-tight">
-            {fmtMonth(m.month).replace(' ', '\n').split('\n').map((p, i) => <span key={i} className="block">{i === 1 ? `'${p.slice(2)}` : p}</span>)}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }
@@ -249,6 +172,8 @@ export function ImpactReportPage() {
         </div>
 
         <p className="text-[11px] text-gray-500 px-1 -mt-2">{DIVERSION_NOTE}</p>
+
+        <FunPerspective kg={t.kg} co2eKg={ourCo2e(t)} kgPerFullBin={mt.kgPerFullBin} who="your impact" />
 
         {/* Scope 3 */}
         <section className="bg-white rounded-2xl border border-gray-200 p-4">
