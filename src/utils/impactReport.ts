@@ -128,6 +128,8 @@ export interface ImpactStats {
   killRule: { tempF: number; tempC: number; readingsInARow: number };
   firstReading: string | null;
   latestReading: string | null;
+  /** Estimate: footprint x last height of piles past hot composting. Absent on older responses. */
+  finishedCompost?: { piles: number; inUse: number; maturing: number; m3: number; measuredPiles: number; measuredM3: number };
   generatedAt: string;
 }
 

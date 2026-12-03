@@ -582,3 +582,11 @@ the sum of the business pages). Monitoring figures come from this site's
 Emissions are shown publicly as a **range**: low = official MfE factors, high = Green Loop's
 bokashi estimate. Don't average them. Fun comparisons live in `src/utils/funUnits.ts`, each with
 its basis shown on screen; keep them rounded and on the conservative side.
+
+**Finished compost tally** (`netlify/functions/_lib/finishedCompost.ts`, returned by
+`compost-impact-stats` as `finishedCompost`): piles in maturation or grow phase, volume =
+footprint × last measured height. Footprint from Build Info dimensions or the tab's
+Width/Length columns; missing footprints/heights borrow the same build type's average and count
+as estimated (`measuredM3` is the fully-measured part). Heights 201–2000 are read as mm; a last
+height under 15 cm is skipped (a pile being emptied). Volume only, never weight, until bins are
+weighed. Better data = add footprints for pallet bays and a final height at maturation.

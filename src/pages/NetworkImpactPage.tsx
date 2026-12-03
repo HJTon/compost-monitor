@@ -140,6 +140,17 @@ export function NetworkImpactPage() {
                 sub={`across ${fmtInt(stats.dailyReadings)} pile check-ins`}
                 source={`${sinceLabel(stats.firstReading)} · Compost Monitor`}
               />
+              {stats.finishedCompost && stats.finishedCompost.piles > 0 && (
+                <div className="col-span-2">
+                  <Tile
+                    accent
+                    label="Finished compost made (estimate)"
+                    value={<CountUp to={stats.finishedCompost.m3} format={(v) => `≈ ${fmt1(v)} m³`} />}
+                    sub={`From ${fmtInt(stats.finishedCompost.piles)} piles past hot composting: ${fmtInt(stats.finishedCompost.inUse)} in use, ${fmtInt(stats.finishedCompost.maturing)} still maturing. About ${fmtInt(stats.finishedCompost.m3 * 1000 / 120)} wheelie bins' worth. ${fmt1(stats.finishedCompost.measuredM3)} m³ is from ${fmtInt(stats.finishedCompost.measuredPiles)} fully measured piles; the rest is estimated from similar builds.`}
+                    source="pile footprint × last measured height"
+                  />
+                </div>
+              )}
             </div>
           </section>
         )}

@@ -1,4 +1,5 @@
 import { google } from 'googleapis';
+import { type FinishedCompostTally, type FinishedPile, buildInfoFromTab, phasesFromTab, pileTabData, tallyFinishedCompost } from './_lib/finishedCompost';
 
 // PUBLIC, read-only: headline monitoring figures for the /impact page and its embeddable
 // counters. Totals only: how many piles have been monitored, how many daily check-ins and
@@ -92,11 +93,13 @@ export default async (request: Request) => {
 
     const tot = { piles: 0, readings: 0, probes: 0, killMet: 0, maxPeakF: 0, first: null as string | null, last: null as string | null };
     let farmsRead = 0;
+    const finished: FinishedPile[] = [];
     for (const spreadsheetId of ids) {
       let valueRanges;
+      let tabs: string[] = [];
       try {
         const meta = await sheets.spreadsheets.get({ spreadsheetId, fields: 'sheets.properties.title' });
-        const tabs = (meta.data.sheets ?? []).map((s) => s.properties?.title ?? '').filter(Boolean);
+        tabs = (meta.data.sheets ?? []).map((s) => s.properties?.title ?? '').filter(Boolean);
         if (!tabs.length) continue;
         const res = await sheets.spreadsheets.values.batchGet({ spreadsheetId, ranges: tabs.map((t) => `'${t.replace(/'/g, "''")}'!A1:AZ`) });
         valueRanges = res.data.valueRanges ?? [];
@@ -106,6 +109,16 @@ export default async (request: Request) => {
         console.error('compost-impact-stats: a farm sheet could not be read', e instanceof Error ? e.message : e);
         continue;
       }
+      const byTab = new Map(tabs.map((t, i) => [t.trim(), (valueRanges[i]?.values as Row[]) ?? []]));
+      // Finished compost (per farm, since two farms may each have a "Pile 1").
+      const phases = phasesFromTab(byTab.get('Build Phases') ?? []);
+      const info = buildInfoFromTab(byTab.get('Build Info') ?? []);
+      const done = [...phases].filter(([, ph]) => ph === 'maturation' || ph === 'grow').map(([pile, ph]) => {
+        const rows = byTab.get(pile) ?? [...byTab].find(([t]) => t.toLowerCase() === pile.toLowerCase())?.[1];
+        return { pile, phase: ph as 'maturation' | 'grow', buildType: info.get(pile)?.buildType ?? '', dimensionsJson: info.get(pile)?.dimensionsJson, tab: rows ? pileTabData(rows) : undefined };
+      });
+      finished.push(...tallyFinishedCompost(done).list);
+
       for (const vr of valueRanges) {
         const s = buildStats((vr.values as Row[]) ?? []);
         if (!s || !s.readings) continue;
@@ -119,6 +132,17 @@ export default async (request: Request) => {
       }
     }
     if (!farmsRead) return json({ error: 'No farm sheets could be read' }, 500);
+    const measured = finished.filter((p) => !p.footprintEstimated && !p.heightEstimated);
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    const finishedCompost: FinishedCompostTally = {
+      piles: finished.length,
+      inUse: finished.filter((p) => p.phase === 'grow').length,
+      maturing: finished.filter((p) => p.phase === 'maturation').length,
+      m3: r1(finished.reduce((a, p) => a + p.m3, 0)),
+      measuredPiles: measured.length,
+      measuredM3: r1(measured.reduce((a, p) => a + p.m3, 0)),
+      list: finished,
+    };
     return json({
       pilesMonitored: tot.piles,
       dailyReadings: tot.readings,
@@ -128,6 +152,7 @@ export default async (request: Request) => {
       hottestF: tot.maxPeakF || null,
       firstReading: tot.first,
       latestReading: tot.last,
+      finishedCompost,
       generatedAt: new Date().toISOString(),
     }, 200, { 'Cache-Control': 'public, max-age=300', 'Netlify-CDN-Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1800' });
   } catch (e) {
