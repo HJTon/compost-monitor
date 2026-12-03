@@ -1,10 +1,17 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ChevronRight, TrendingUp, GitCompareArrows, Layers, Scale, Leaf, FlaskConical } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight, TrendingUp, GitCompareArrows, Layers, Scale, Leaf, FlaskConical, Globe2, Flame, Hourglass, Sprout } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { TrialProtocolOverview } from '@/components/TrialProtocolOverview';
 import { useCompost } from '@/contexts/CompostContext';
-import type { CompostSystem } from '@/types';
+import type { BuildPhase, CompostSystem } from '@/types';
+
+// The tiles at the top filter this page; ?view= keeps the choice across back/forward.
+// Pile links stay /analyse/:systemId: printed QR codes point at them.
+type View = 'composting' | 'maturation' | 'grow' | 'compare';
+const VIEWS: View[] = ['composting', 'maturation', 'grow', 'compare'];
+const phaseOf = (s: CompostSystem): BuildPhase => s.phase ?? 'thermophilic';
+const VIEW_PHASE: Partial<Record<View, BuildPhase>> = { composting: 'thermophilic', maturation: 'maturation', grow: 'grow' };
 
 interface BuildSummary {
   startDate: string | null;
@@ -60,6 +67,11 @@ function BuildCard({ system, summary }: { system: CompostSystem; summary?: Build
 export function AnalysePage() {
   const navigate = useNavigate();
   const { settings, allSystems } = useCompost();
+  const [params, setParams] = useSearchParams();
+  const rawView = params.get('view') as View | null;
+  const view: View | null = rawView && VIEWS.includes(rawView) ? rawView : null;
+  const pick = (v: View) => setParams(view === v ? {} : { view: v }, { replace: true });
+  const show = (v: View) => view === null || view === v;
 
   const activeSystems = allSystems.filter(s =>
     settings.activeSystems.includes(s.id)
@@ -112,11 +124,25 @@ export function AnalysePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSystems.length]);
 
+  const phase = view ? VIEW_PHASE[view] : undefined;
+  const listed = phase ? activeSystems.filter((s) => phaseOf(s) === phase) : activeSystems;
+
   return (
     <div className="min-h-screen bg-green-50/50 pb-8">
       <Header title="Let's Analyse" showBack onBack={() => navigate('/')} />
 
       <div className="p-4 space-y-3">
+        <SectionTiles
+          view={view}
+          onPick={pick}
+          counts={{
+            composting: activeSystems.filter((s) => phaseOf(s) === 'thermophilic').length,
+            maturation: activeSystems.filter((s) => phaseOf(s) === 'maturation').length,
+            grow: activeSystems.filter((s) => phaseOf(s) === 'grow').length,
+          }}
+        />
+
+        {show('compare') && (<>
         {/* Compare button */}
         <button
           onClick={() => navigate('/compare')}
@@ -211,6 +237,9 @@ export function AnalysePage() {
           </div>
         </div>
 
+        </>)}
+
+        {show('grow') && (<>
         {/* Protocol progress for every build — germination / broad bean / crop trials */}
         <TrialProtocolOverview systems={activeSystems} />
 
@@ -231,11 +260,14 @@ export function AnalysePage() {
           <ChevronRight size={18} className="text-gray-300 shrink-0" />
         </button>
 
+        </>)}
+
+        {view !== 'compare' && (<>
         <p className="text-sm text-gray-500 mb-1 pt-2">
-          Or select a system to view its individual analysis.
+          {view ? `${VIEW_LABEL[view]}: select a pile to view its analysis.` : 'Or select a pile to view its individual analysis.'}
         </p>
 
-        {activeSystems.map(system => (
+        {listed.map(system => (
           <button
             key={system.id}
             onClick={() => navigate(`/analyse/${system.id}`)}
@@ -254,12 +286,54 @@ export function AnalysePage() {
           </button>
         ))}
 
-        {activeSystems.length === 0 && (
+        {listed.length === 0 && (
           <div className="text-center py-12 text-gray-400 text-sm">
-            No active systems. Enable systems in Settings.
+            {activeSystems.length === 0 ? 'No active systems. Enable systems in Settings.' : 'No piles at this stage right now.'}
           </div>
         )}
+        </>)}
       </div>
+    </div>
+  );
+}
+
+const VIEW_LABEL: Record<View, string> = { composting: 'Composting', maturation: 'In maturation', grow: 'Growing trials', compare: 'Comparisons' };
+
+function SectionTiles({ view, onPick, counts }: { view: View | null; onPick: (v: View) => void; counts: Record<'composting' | 'maturation' | 'grow', number> }) {
+  const tile = 'rounded-xl p-3 shadow-sm border text-left active:scale-[0.98] transition-transform';
+  const on = 'bg-green-primary border-green-primary text-white';
+  const off = 'bg-white border-gray-100 text-gray-900';
+  const items: { v: View; icon: typeof Flame; sub: string }[] = [
+    { v: 'composting', icon: Flame, sub: `${counts.composting} pile${counts.composting === 1 ? '' : 's'} heating` },
+    { v: 'maturation', icon: Hourglass, sub: `${counts.maturation} pile${counts.maturation === 1 ? '' : 's'} maturing` },
+    { v: 'grow', icon: Sprout, sub: `${counts.grow} pile${counts.grow === 1 ? '' : 's'} · trial runs` },
+    { v: 'compare', icon: GitCompareArrows, sub: 'Compare, cohorts, seasons' },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {/* A full page load, not navigate(): the impact pages run outside the staff app (see App.tsx). */}
+      <a href="/impact" className={`${tile} col-span-2 bg-green-primary border-green-primary text-white flex items-center gap-3`}>
+        <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center shrink-0"><Globe2 size={20} /></div>
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold">Overall impact</div>
+          <div className="text-xs text-white/80 mt-0.5">Whole of Green Loop: waste diverted, emissions avoided, piles that hit 55°C</div>
+        </div>
+        <ChevronRight size={18} className="text-white/70 shrink-0" />
+      </a>
+      {items.map(({ v, icon: Icon, sub }) => (
+        <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={view === v} className={`${tile} ${view === v ? on : off}`}>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-2 ${view === v ? 'bg-white/15' : 'bg-green-primary/10'}`}>
+            <Icon size={18} className={view === v ? 'text-white' : 'text-green-primary'} />
+          </div>
+          <div className="text-sm font-semibold">{VIEW_LABEL[v]}</div>
+          <div className={`text-xs mt-0.5 ${view === v ? 'text-white/80' : 'text-gray-500'}`}>{sub}</div>
+        </button>
+      ))}
+      {view && (
+        <button type="button" onClick={() => onPick(view)} className="col-span-2 text-xs text-green-dark underline justify-self-start px-1">
+          Show everything
+        </button>
+      )}
     </div>
   );
 }
