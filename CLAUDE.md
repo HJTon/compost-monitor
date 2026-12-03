@@ -559,3 +559,26 @@ GitHub is treated as the source-of-truth mirror, not a review gate. If you ever 
    ```
 3. They open Claude Code in the project folder — this file loads automatically
 4. For Netlify deploys, add them to the Netlify account at https://app.netlify.com
+
+---
+
+## Public impact pages
+
+Three public routes, rendered by `PublicImpactApp` in `App.tsx` **without** `CompostProvider`
+(no IndexedDB, sync or sheet polling — they also run inside other websites):
+
+- `/impact/:code` — one business's report (the unguessable code is the access control).
+- `/impact` — whole of Green Loop (`NetworkImpactPage`). Totals only, never business names.
+- `/impact/embed` — live counters for other websites (`ImpactEmbedPage`). `?theme=green` for a
+  green card. Posts `{type: 'green-loop-impact-height', height}` to the parent so a host page can
+  size the iframe; the snippet is in the file's header comment. Refreshes every 15 minutes.
+
+Data: collection figures come from the collector app (`business-impact`, `network-impact` on
+green-loop-collections, which sums every business's report so the network total always equals
+the sum of the business pages). Monitoring figures come from this site's
+`compost-impact-stats` function (piles monitored, check-ins, probe readings, piles that reached
+55 °C on 3 readings in a row — same rule as Compare / Turning beta), CDN-cached 10 minutes.
+
+Emissions are shown publicly as a **range**: low = official MfE factors, high = Green Loop's
+bokashi estimate. Don't average them. Fun comparisons live in `src/utils/funUnits.ts`, each with
+its basis shown on screen; keep them rounded and on the conservative side.

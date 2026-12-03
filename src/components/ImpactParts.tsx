@@ -50,12 +50,13 @@ export function ConservativeNote({ official, ours }: { official: number; ours: n
   );
 }
 
-export function Tile({ label, value, sub, accent, note }: { label: string; value: string; sub?: string; accent?: boolean; note?: React.ReactNode }) {
+export function Tile({ label, value, sub, accent, note, source }: { label: string; value: React.ReactNode; sub?: string; accent?: boolean; note?: React.ReactNode; source?: string }) {
   return (
     <div className={`relative rounded-2xl border p-4 ${accent ? 'bg-white border-green-primary/30' : 'bg-white border-gray-200'}`}>
       <p className="text-xs text-gray-500">{label}</p>
       <p className="text-2xl font-bold text-green-primary mt-1 leading-tight">{value}{note}</p>
       {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
+      {source && <p className="text-[10px] uppercase tracking-wide text-gray-400 mt-1.5">{source}</p>}
     </div>
   );
 }
@@ -84,7 +85,7 @@ export function BarChart({ months }: { months: { month: string; kg: number }[] }
 }
 
 /** One fun-units card: a big number and a little button that cycles through the units. */
-function FunCard({ title, kg, units, startAt }: { title: string; kg: number; units: FunUnit[]; startAt: string }) {
+function FunCard({ title, kg, units, startAt, note }: { title: string; kg: number | [number, number]; units: FunUnit[]; startAt: string; note?: string }) {
   const [i, setI] = useState(() => Math.max(0, units.findIndex((u) => u.id === startAt)));
   const u = units[i];
   const v = funValue(kg, u);
@@ -110,7 +111,7 @@ function FunCard({ title, kg, units, startAt }: { title: string; kg: number; uni
           <span className="block text-sm font-semibold text-gray-700 leading-tight">{v.name}</span>
         </span>
       </button>
-      <p className="text-[11px] text-gray-400 mt-auto pt-2">{u.basis}</p>
+      <p className="text-[11px] text-gray-400 mt-auto pt-2">{u.basis}{note ? ` · ${note}` : ""}</p>
       <div className="flex gap-1 mt-1.5" aria-hidden>
         {units.map((x, n) => (
           <span key={x.id} onClick={() => setI(n)} className={`h-1.5 rounded-full cursor-pointer transition-all ${n === i ? 'w-4 bg-green-primary' : 'w-1.5 bg-gray-200'}`} />
@@ -121,16 +122,45 @@ function FunCard({ title, kg, units, startAt }: { title: string; kg: number; uni
 }
 
 /** "Put it in perspective": waste weight and emissions avoided in fun units. */
-export function FunPerspective({ kg, co2eKg, kgPerFullBin, who }: { kg: number; co2eKg: number; kgPerFullBin: number; who: string }) {
+/** co2eKg is [official MfE figure, Green Loop bokashi estimate]: emissions are shown as a range. */
+export function FunPerspective({ kg, co2eKg, kgPerFullBin, who }: { kg: number; co2eKg: [number, number]; kgPerFullBin: number; who: string }) {
   return (
     <section>
       <h2 className="font-semibold text-gray-800 px-1">Put it in perspective</h2>
       <p className="text-xs text-gray-500 px-1 mb-2">Tap <b>Change units</b> to see {who} in kiwi, sheep, blue whales and more.</p>
       <div className="grid sm:grid-cols-2 gap-3">
         <FunCard title="Food waste kept out of landfill" kg={kg} units={weightUnits(kgPerFullBin)} startAt="cars" />
-        <FunCard title="Greenhouse gas emissions avoided" kg={co2eKg} units={EMISSION_UNITS} startAt="carkm" />
+        <FunCard title="Greenhouse gas emissions avoided" kg={co2eKg} units={EMISSION_UNITS} startAt="carkm" note="range: official factor to bokashi estimate" />
       </div>
       <p className="text-[11px] text-gray-400 px-1 mt-1.5">Comparisons are rough and rounded, for a sense of scale. The figures above are the ones to report.</p>
     </section>
   );
+}
+
+/** Counts up from 0 to `to` once when it scrolls into view (instantly if the reader prefers reduced motion). */
+export function CountUp({ to, format, ms = 1400 }: { to: number; format: (n: number) => string; ms?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setN(to); return; }
+    let raf = 0;
+    let done = 0;
+    const run = () => {
+      // Safety net: if the browser pauses animation frames (background tab, some embeds), still land on the real number.
+      done = window.setTimeout(() => { cancelAnimationFrame(raf); setN(to); }, ms + 300);
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const p = Math.min(1, (t - t0) / ms);
+        setN(to * (1 - Math.pow(1 - p, 3))); // ease-out
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); run(); } });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); clearTimeout(done); };
+  }, [to, ms]);
+  return <span ref={ref} className="tabular-nums">{format(n)}</span>;
 }

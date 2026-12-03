@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { BarChart, ConservativeNote, FunPerspective, Logo, Tile } from '@/components/ImpactParts';
+import { BarChart, CountUp, FunPerspective, Logo, Tile } from '@/components/ImpactParts';
 import {
-  type NetworkImpact, DEFAULT_COMPOSTING_FACTOR, MONTH_LONG, SDG_TAGS, SDG_TITLE,
-  fetchNetworkImpact, fmt1, fmtDate, fmtInt, fmtKg, fmtMass, groupByYear, ourCo2e,
+  type ImpactStats, type NetworkImpact, DEFAULT_COMPOSTING_FACTOR, MONTH_LONG, SDG_TAGS, SDG_TITLE,
+  fetchImpactStats, fetchNetworkImpact, fmt1, fmtDate, fmtInt, fmtMass, fmtTonnesRange, groupByYear, ourCo2e, sinceLabel,
 } from '@/utils/impactReport';
 
 // Public page: Green Loop's impact across every business it collects from.
@@ -19,10 +19,12 @@ const joinNames = (n: string[]) => (n.length <= 1 ? n[0] ?? '' : `${n.slice(0, -
 export function NetworkImpactPage() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [start, setStart] = useState(readStart);
+  const [stats, setStats] = useState<ImpactStats | null>(null);
 
   useEffect(() => {
     const ac = new AbortController();
     fetchNetworkImpact(ac.signal).then((r) => { if (!ac.signal.aborted) setState(r); });
+    fetchImpactStats(ac.signal).then((s) => { if (!ac.signal.aborted) setStats(s); });
     return () => ac.abort();
   }, []);
 
@@ -69,6 +71,7 @@ export function NetworkImpactPage() {
   const f = report.methodology.factors;
   const range = report.firstCollection && report.latestCollection
     ? `${fmtDate(report.firstCollection)} – ${fmtDate(report.latestCollection)}` : '';
+  const since = sinceLabel(report.firstCollection);
   const th = 'px-2 py-2 text-right font-medium first:text-left whitespace-nowrap';
   const td = 'px-2 py-1.5 text-right first:text-left tabular-nums whitespace-nowrap';
 
@@ -83,22 +86,65 @@ export function NetworkImpactPage() {
 
       <div className="max-w-3xl mx-auto px-4 -mt-3 space-y-5">
         <div className="grid grid-cols-2 gap-3">
-          <Tile label="Organic waste diverted from landfill" value={fmtMass(t.kg)} sub={t.kg >= 1000 ? fmtKg(t.kg) : undefined} />
-          <Tile label="Businesses taking part" value={fmtInt(n.businesses)} sub={`${fmtInt(t.pickups)} collections`} />
+          <Tile
+            label="Organic waste diverted from landfill"
+            value={<CountUp to={t.kg} format={(k) => `${fmt1(k / 1000)} t`} />}
+            sub={`${fmtInt(t.kg)} kg`}
+            source={`${since} · collection records`}
+          />
+          <Tile
+            label="Businesses taking part"
+            value={<CountUp to={n.businesses} format={fmtInt} />}
+            sub={`${fmtInt(t.pickups)} collections`}
+            source={`${since} · collection records`}
+          />
           <div className="col-span-2">
             <Tile
               accent
               label="Emissions avoided (CO₂e) compared with the red bin"
-              value={fmtMass(ourCo2e(t))}
-              note={t.co2eVsLandfillBokashiKg != null && <ConservativeNote official={t.co2eVsLandfillKg} ours={t.co2eVsLandfillBokashiKg} />}
-              sub={`${fmtMass(ourCo2e(t) - t.co2eTransportKg)} landfill methane avoided, ${fmtMass(t.co2eTransportKg)} trucking to landfill avoided`}
+              value={<CountUp to={1} format={(p) => fmtTonnesRange(t.co2eVsLandfillKg * p, ourCo2e(t) * p)} />}
+              sub={`At least ${fmtMass(t.co2eVsLandfillKg)} using the NZ Ministry for the Environment's official factors; up to ${fmtMass(ourCo2e(t))} counting the methane our four-week bokashi ferment keeps out of composting (Green Loop's own estimate).`}
+              source={`${since} · MfE emission factors`}
             />
           </div>
-          <Tile label="Volume collected" value={`${fmtInt(t.litres)} L`} sub={`${fmtInt(t.bins)} wheelie bins, ${fmtInt(t.buckets)} buckets`} />
-          <Tile label="Compost piles built" value={fmtInt(n.piles)} sub={n.farms.length ? `at ${joinNames(n.farms)}` : undefined} />
+          <Tile
+            label="Volume collected"
+            value={<CountUp to={t.litres} format={(l) => `${fmtInt(l)} L`} />}
+            sub={`${fmtInt(t.bins)} wheelie bins, ${fmtInt(t.buckets)} buckets`}
+            source={`${since} · collection records`}
+          />
+          <Tile
+            label="Compost piles built"
+            value={<CountUp to={n.piles} format={fmtInt} />}
+            sub={n.farms.length ? `at ${joinNames(n.farms)}` : undefined}
+            source={`${since} · farm bin records`}
+          />
         </div>
 
-        <FunPerspective kg={t.kg} co2eKg={ourCo2e(t)} kgPerFullBin={report.methodology.kgPerFullBin} who="Green Loop's impact" />
+        {stats && stats.pilesMonitored > 0 && (
+          <section>
+            <h2 className="font-semibold text-gray-800 px-1">Monitoring the compost</h2>
+            <p className="text-xs text-gray-500 px-1 mb-2">
+              Every pile is temperature-checked with probes in the Compost Monitor app, so we can show it got hot enough to kill weed seeds and pathogens.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <Tile
+                label={`Piles that reached ${stats.killRule.tempC}°C for ${stats.killRule.readingsInARow} readings in a row`}
+                value={<CountUp to={stats.pilesReachedKill} format={(x) => `${fmtInt(x)} of ${fmtInt(stats.pilesMonitored)}`} />}
+                sub="Piles still heating up aren't counted until they get there."
+                source={`${sinceLabel(stats.firstReading)} · probe readings`}
+              />
+              <Tile
+                label="Probe temperatures logged"
+                value={<CountUp to={stats.probeReadings} format={fmtInt} />}
+                sub={`across ${fmtInt(stats.dailyReadings)} pile check-ins`}
+                source={`${sinceLabel(stats.firstReading)} · Compost Monitor`}
+              />
+            </div>
+          </section>
+        )}
+
+        <FunPerspective kg={t.kg} co2eKg={[t.co2eVsLandfillKg, ourCo2e(t)]} kgPerFullBin={report.methodology.kgPerFullBin} who="Green Loop's impact" />
 
         <section className="bg-white rounded-2xl border border-gray-200 p-4">
           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">

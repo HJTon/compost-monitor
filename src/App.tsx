@@ -30,6 +30,7 @@ import { PublicViewPage } from '@/pages/PublicViewPage';
 import { SampleEntryPage } from '@/pages/SampleEntryPage';
 import { ImpactReportPage } from '@/pages/ImpactReportPage';
 import { NetworkImpactPage } from '@/pages/NetworkImpactPage';
+import { ImpactEmbedPage } from '@/pages/ImpactEmbedPage';
 import { PrintReportPage } from '@/pages/PrintReportPage';
 import { FeedbackPage } from '@/pages/FeedbackPage';
 
@@ -43,10 +44,6 @@ function AppRoutes() {
         <Route path="/view" element={<PublicViewPage />} />
         <Route path="/view/:systemId" element={<SystemAnalysePage />} />
         <Route path="/view/compare" element={<ComparePage />} />
-        {/* Public unlisted business impact report — the code in the URL is the access control */}
-        <Route path="/impact/:code" element={<ImpactReportPage />} />
-        {/* Public whole-of-Green-Loop impact page (totals only, no business names) */}
-        <Route path="/impact" element={<NetworkImpactPage />} />
         {/* Public event / tour feedback form — see src/utils/feedbackEvents.ts */}
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/feedback/:eventId" element={<FeedbackPage />} />
@@ -100,7 +97,23 @@ function AppRoutes() {
   );
 }
 
+// Public impact pages (/impact, /impact/embed, /impact/:code; the code in the URL is the access
+// control for a business report). They need none of the app's state, so they skip CompostProvider: no
+// IndexedDB, sync queue or sheet polling, which matters most for the embed inside other websites.
+function PublicImpactApp() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/impact" element={<NetworkImpactPage />} />
+        <Route path="/impact/embed" element={<ImpactEmbedPage />} />
+        <Route path="/impact/:code" element={<ImpactReportPage />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
 function App() {
+  if (/^\/impact(\/|$)/.test(window.location.pathname)) return <PublicImpactApp />;
   return (
     <BrowserRouter>
       <CompostProvider>

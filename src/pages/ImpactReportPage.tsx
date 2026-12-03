@@ -173,7 +173,7 @@ export function ImpactReportPage() {
 
         <p className="text-[11px] text-gray-500 px-1 -mt-2">{DIVERSION_NOTE}</p>
 
-        <FunPerspective kg={t.kg} co2eKg={ourCo2e(t)} kgPerFullBin={mt.kgPerFullBin} who="your impact" />
+        <FunPerspective kg={t.kg} co2eKg={[t.co2eVsLandfillKg, ourCo2e(t)]} kgPerFullBin={mt.kgPerFullBin} who="your impact" />
 
         {/* Scope 3 */}
         <section className="bg-white rounded-2xl border border-gray-200 p-4">

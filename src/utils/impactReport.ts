@@ -119,6 +119,39 @@ export async function fetchNetworkImpact(signal?: AbortSignal): Promise<{ status
   }
 }
 
+/** Headline monitoring figures from the compost sheets (this site's own compost-impact-stats function). */
+export interface ImpactStats {
+  pilesMonitored: number;
+  dailyReadings: number;
+  probeReadings: number;
+  pilesReachedKill: number;
+  killRule: { tempF: number; tempC: number; readingsInARow: number };
+  firstReading: string | null;
+  latestReading: string | null;
+  generatedAt: string;
+}
+
+const IMPACT_STATS_API = import.meta.env.VITE_IMPACT_STATS_API || '/.netlify/functions/compost-impact-stats';
+
+/** Best effort: the impact pages still show the collection figures if the monitoring stats fail. */
+export async function fetchImpactStats(signal?: AbortSignal): Promise<ImpactStats | null> {
+  try {
+    const res = await fetch(IMPACT_STATS_API, { signal });
+    return res.ok ? ((await res.json()) as ImpactStats) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "19.7–22.4 t" (low = official MfE factor, high = Green Loop bokashi estimate). */
+export function fmtTonnesRange(loKg: number, hiKg: number): string {
+  const [lo, hi] = [Math.min(loKg, hiKg), Math.max(loKg, hiKg)].map((k) => nf1.format(k / 1000));
+  return lo === hi ? `${lo} t` : `${lo}–${hi} t`;
+}
+
+/** "Since Aug 2025" from a YYYY-MM-DD date. */
+export const sinceLabel = (iso: string | null) => (iso ? `Since ${fmtMonth(iso.slice(0, 7))}` : '');
+
 // ───────────── year grouping (client-side, any start month) ─────────────
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
