@@ -427,8 +427,23 @@ there, not in either page.
 ## Kill cycle logic
 
 - **Threshold:** 131°F (55°C) — `KILL_TEMP_F` in `config.ts`
-- **Required:** 3 consecutive days above threshold — `KILL_DAYS_REQUIRED`
-- Kill cycle streaks are calculated from `peakTemp` in `SystemDetailPage`
+- **Required:** 3 consecutive days above threshold — `KILL_DAYS_REQUIRED`. This is the
+  protocol baseline for ALL systems, static and turned. Do not change it per the SFW table.
+- Kill cycle streaks are calculated from `peakTemp` in `SystemAnalysePage` / `ComparePage`
+
+### SFW turning-guide trial (2026-11-27, Caroline)
+
+- Separate beta page: `/analyse/turning-beta` (`TurningBetaPage`, linked from Let's Analyse).
+  Shows only active piles whose `buildDate` ≥ `TURN_TRIAL_FROM` (2026-11-27) — never
+  historical builds. No other page shows the guide.
+- `TURN_TIERS` + `turningGuide(entries)` in `config.ts`, from the Soil Food Web School "Time"
+  table: minimum time at/above a temperature before turning — 3 days ≥55°C, 2 days ≥65.6°C,
+  1 day ≥71°C (74.4°C / 77°C also 1 reading, as readings are daily).
+- Judged on the **average** probe temperature (Caroline: the average is the figure the turn
+  decision is logged against), counting only readings after the last logged turn. Shows
+  "OK to turn", progress, or a red warning if the average isn't back to 55°C after a turn.
+- Each card also shows the baseline kill cycle (55°C × 3 days, peak) for comparison; the
+  baseline logic on every other page is untouched.
 - Temperature colour coding: cold (< 100°F) → warm (100–130°F) → hot (131–160°F) → danger (> 160°F)
 
 ---

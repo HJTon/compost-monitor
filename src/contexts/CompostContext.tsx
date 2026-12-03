@@ -26,8 +26,8 @@ import {
   generateId,
   getNZDate,
   getNZTime,
-  COMPOST_SYSTEMS,
 } from '@/utils/config';
+import { FARM_SYSTEMS, currentFarm, farmByName, multiFarmLive, switchFarm } from '@/utils/farms';
 
 export interface CompostContextType {
   entries: DailyEntry[];
@@ -156,7 +156,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
   // fields that Manage actually edits.
   const allSystems = useMemo(() => {
     const customMap = new Map(customSystems.map(s => [s.id, s]));
-    const merged = COMPOST_SYSTEMS.map(s => {
+    const merged = FARM_SYSTEMS.map(s => {
       const c = customMap.get(s.id);
       customMap.delete(s.id);
       if (!c) return s;
@@ -276,7 +276,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
               }
               const updated: CompostSystem[] = [];
               // Hardcoded + already-stored systems may need phase data merged in
-              const knownSystems = [...COMPOST_SYSTEMS, ...cleanCustomSystems];
+              const knownSystems = [...FARM_SYSTEMS, ...cleanCustomSystems];
               const customById = new Map(cleanCustomSystems.map(s => [s.id, s]));
               for (const sys of knownSystems) {
                 const p = byName.get(sys.name);
@@ -338,7 +338,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
             for (const info of infos) {
               if (!byName.has(info.system)) byName.set(info.system, info);
             }
-            const knownSystems = [...COMPOST_SYSTEMS, ...cleanCustomSystems];
+            const knownSystems = [...FARM_SYSTEMS, ...cleanCustomSystems];
             const customById = new Map(cleanCustomSystems.map(s => [s.id, s]));
 
             // 1) Merge sheet → local where sheet has data
@@ -377,7 +377,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
             }
 
             // 2) Push local → sheet where local has data and sheet is blank
-            const allCurrent = [...COMPOST_SYSTEMS, ...await getAllCustomSystems()];
+            const allCurrent = [...FARM_SYSTEMS, ...await getAllCustomSystems()];
             for (const sys of allCurrent) {
               const hasLocal = !!(sys.buildType || sys.mulchBins != null || sys.mulchType
                 || sys.dimensions || sys.buildDate || sys.performanceRating != null
@@ -425,7 +425,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
             // longer in the discovered list AND isn't one of the hardcoded
             // 11 systems. This keeps every device agreeing on the same build
             // list even if an earlier install accumulated stale entries.
-            const hardcodedTabs = new Set(COMPOST_SYSTEMS.map(s => s.sheetTab.trim()));
+            const hardcodedTabs = new Set(FARM_SYSTEMS.map(s => s.sheetTab.trim()));
             const stalePurgeIds: string[] = [];
             const survivingCustom: CompostSystem[] = [];
             for (const s of cleanCustomSystems) {
@@ -446,7 +446,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
 
             // Build a set of all tab names we already know about
             const knownTabs = new Set<string>();
-            for (const s of COMPOST_SYSTEMS) knownTabs.add(s.sheetTab.trim());
+            for (const s of FARM_SYSTEMS) knownTabs.add(s.sheetTab.trim());
             for (const s of survivingCustom) knownTabs.add(s.sheetTab.trim());
 
             const newSystems: CompostSystem[] = [];
@@ -897,7 +897,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
     const current = allSystems.find(s => s.id === id);
     if (!current) return;
 
-    const hardcoded = COMPOST_SYSTEMS.find(s => s.id === id);
+    const hardcoded = FARM_SYSTEMS.find(s => s.id === id);
     const existingCustom = customSystems.find(s => s.id === id);
     const base: CompostSystem = existingCustom || { ...(hardcoded || current) };
 
@@ -1019,17 +1019,40 @@ export function CompostProvider({ children }: { children: ReactNode }) {
     setBusinesses(all);
   }, []);
 
+  // Once multi-farm is live, "which farm are you at" is the farm this device works for, not
+  // just a filter on the bin lists: picking another farm switches the device to it (its own
+  // spreadsheet and local database, so the app reloads). "All farms" no longer applies.
+  const exposedSettings = useMemo<AppSettings>(
+    () => (multiFarmLive() ? { ...settings, currentFarm: currentFarm().name } : settings),
+    [settings],
+  );
+
   const updateSettings = useCallback(async (partial: Partial<AppSettings>) => {
-    const newSettings = { ...settings, ...partial };
+    let rest = partial;
+    if (multiFarmLive() && 'currentFarm' in partial) {
+      const { currentFarm: picked, ...others } = partial;
+      rest = others;
+      const target = farmByName(picked);
+      if (target && target.key !== currentFarm().key) {
+        const unsent = pendingCount > 0
+          ? `
+
+${pendingCount} reading(s) from ${currentFarm().name} haven't synced yet. They'll stay on this device and send when you switch back.`
+          : '';
+        if (window.confirm(`Switch this device to ${target.name}? The app will reload.${unsent}`)) switchFarm(target.key);
+      }
+      if (Object.keys(rest).length === 0) return;
+    }
+    const newSettings = { ...settings, ...rest };
     await dbSaveSettings(newSettings);
     setSettings(newSettings);
-  }, [settings]);
+  }, [settings, pendingCount]);
 
   return (
     <CompostContext.Provider
       value={{
         entries,
-        settings,
+        settings: exposedSettings,
         isOnline,
         isSyncing,
         pendingCount,

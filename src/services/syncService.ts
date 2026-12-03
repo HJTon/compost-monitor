@@ -1,13 +1,14 @@
 import type { DailyEntry, SyncQueueItem } from '@/types';
 import { getEntry, saveEntry, getMediaItem, getMediaByEntry, saveMedia, addToSyncQueue, getSyncQueue, updateSyncItem, removeSyncItem, getAllCustomSystems } from './db';
-import { generateId, COMPOST_SYSTEMS } from '@/utils/config';
+import { generateId } from '@/utils/config';
+import { FARM_SYSTEMS } from '@/utils/farms';
 import { compressImage } from '@/utils/imageCompress';
 
 // Resolve the Google Sheet tab name for a system ID.
 // Checks hardcoded systems first, then custom systems in IndexedDB.
 // Falls back to the system ID itself (handled server-side by SYSTEM_TAB_MAP).
 async function resolveSheetTab(systemId: string): Promise<string> {
-  const hardcoded = COMPOST_SYSTEMS.find(s => s.id === systemId);
+  const hardcoded = FARM_SYSTEMS.find(s => s.id === systemId);
   if (hardcoded) return hardcoded.sheetTab;
   const custom = await getAllCustomSystems();
   const customSys = custom.find(s => s.id === systemId);
@@ -16,7 +17,7 @@ async function resolveSheetTab(systemId: string): Promise<string> {
 }
 
 async function resolveSystemName(systemId: string): Promise<string | null> {
-  const hardcoded = COMPOST_SYSTEMS.find(s => s.id === systemId);
+  const hardcoded = FARM_SYSTEMS.find(s => s.id === systemId);
   if (hardcoded) return hardcoded.name;
   const custom = await getAllCustomSystems();
   const customSys = custom.find(s => s.id === systemId);

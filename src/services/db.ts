@@ -1,8 +1,12 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { DailyEntry, SyncQueueItem, MediaItem, WeatherCache, AppSettings, CompostSystem, BusinessInfo, ReadinessCheck } from '@/types';
 import { DEFAULT_SETTINGS } from '@/utils/config';
+import { currentFarm, farmDbName } from '@/utils/farms';
 
-const DB_NAME = 'compost-monitor';
+// One database per farm (Eudaimonia keeps the original 'compost-monitor'), so a device that
+// switches farms never mixes their entries, builds or unsent sync queue. Switching reloads the
+// page, so the name is fixed for the life of the page.
+const DB_NAME = farmDbName();
 const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
@@ -157,14 +161,20 @@ export async function getCachedWeather(date: string): Promise<WeatherCache | und
 
 // ============ SETTINGS ============
 
+/** Defaults for this farm: its weather location, when the farm config has one. */
+function farmDefaultSettings(): AppSettings {
+  const loc = currentFarm().location;
+  return loc ? { ...DEFAULT_SETTINGS, farmLatitude: loc.lat, farmLongitude: loc.lng } : { ...DEFAULT_SETTINGS };
+}
+
 export async function getSettings(): Promise<AppSettings> {
   const db = await getDB();
   const stored = await db.get('settings', 'app-settings');
   if (stored) {
     const { id: _id, ...settings } = stored;
-    return { ...DEFAULT_SETTINGS, ...settings } as AppSettings;
+    return { ...farmDefaultSettings(), ...settings } as AppSettings;
   }
-  return { ...DEFAULT_SETTINGS };
+  return farmDefaultSettings();
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {

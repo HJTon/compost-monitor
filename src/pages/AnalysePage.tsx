@@ -134,6 +134,23 @@ export function AnalysePage() {
           <ChevronRight size={18} className="text-green-300 shrink-0" />
         </button>
 
+        {/* Beta: Soil Food Web turning guide — new piles only */}
+        <button
+          onClick={() => navigate('/analyse/turning-beta')}
+          className="w-full bg-white rounded-xl p-4 shadow-sm border border-amber-200 text-left active:scale-[0.98] transition-transform flex items-center gap-4"
+        >
+          <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center shrink-0">
+            <FlaskConical size={20} className="text-amber-700" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-amber-800">Turning guide <span className="text-xs font-medium">(beta)</span></div>
+            <div className="text-xs text-gray-400 mt-0.5">
+              Soil Food Web time/temp guide for piles built from 27 Nov 2026
+            </div>
+          </div>
+          <ChevronRight size={18} className="text-amber-300 shrink-0" />
+        </button>
+
         {/* Cross-build analytics */}
         <div className="pt-2">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-1">

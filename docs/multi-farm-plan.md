@@ -134,6 +134,21 @@ spreadsheet and repeat.
 - A request with **no** farm still sees every bin, so today's app behaves exactly as before.
   This includes building Kahu Glen piles from it.
 
+- **Step 2 done (not yet deployed):** `src/utils/farms.ts`. While `MULTI_FARM_LIVE` is `false`,
+  nothing changes: no header, the original `compost-monitor` database, and the farm chips only
+  filter bins. When it is on:
+  - `installFarmFetch()` (called in `main.tsx`) adds `X-Farm` to every `/.netlify/functions/`
+    call, without touching any call site.
+  - Each farm gets its own IndexedDB (`compost-monitor-kahu-glen`). Each database holds its own
+    sync queue, so unsent readings always go to the farm they were taken at.
+  - `FARM_SYSTEMS` replaces `COMPOST_SYSTEMS`. Kahu Glen has none, only builds.
+  - The farm chips switch the device's farm (after a confirm, then a reload), and "All farms"
+    goes away.
+  - To try it on one device before launch, set localStorage `compost_multifarm` = `1`.
+- Not done: a Kahu Glen weather location (`location` in the farm config; until then the device
+  uses Eudaimonia's or whatever is set in Settings).
+
 ## Still open
-- The FarmPicker / bin-filter changes in `BuildPage`, `BuildDetailPage`, `types` and `farm.ts`
-  are uncommitted. Should they be finished and committed first? This plan builds on them.
+- Step 3: the shared Kahu Glen password picks the farm at login.
+- Step 5: create Kahu Glen's sheet and Drive folder, set the env vars, add its weather location,
+  and flip `MULTI_FARM_LIVE`.

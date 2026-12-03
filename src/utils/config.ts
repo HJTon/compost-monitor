@@ -28,6 +28,82 @@ export const KILL_TEMP_F = 131;
 export const KILL_TEMP_C = 55;
 export const KILL_DAYS_REQUIRED = 3;
 
+/**
+ * Soil Food Web turning guide — BETA TRIAL ONLY, shown on its own page
+ * (/analyse/turning-beta) for piles built on/after TURN_TRIAL_FROM. It does
+ * NOT replace the kill-cycle baseline
+ * above (55°C × 3 days, all systems). From the SFW School "Time" table
+ * (2023, v001): minimum time at/above a temperature before turning. Judged
+ * on the AVERAGE probe temperature, counting only readings since the last
+ * turn. Readings are daily, so hours become whole readings (12 h and "now"
+ * both mean one reading). Hottest tier first.
+ */
+export const TURN_TIERS: { minF: number; minC: number; hours: number }[] = [
+  { minF: 170, minC: 77,   hours: 0 },
+  { minF: 166, minC: 74.4, hours: 12 },
+  { minF: 160, minC: 71,   hours: 24 },
+  { minF: 150, minC: 65.6, hours: 48 },
+  { minF: KILL_TEMP_F, minC: KILL_TEMP_C, hours: 72 },
+];
+
+/** Beta trial start — only piles with a buildDate on/after this are in it */
+export const TURN_TRIAL_FROM = '2026-11-27';
+
+export const turnTierReadings =(hours: number) => Math.max(1, Math.ceil(hours / 24));
+
+export interface TurningGuide {
+  /** A turn has been logged; counting starts from the reading after it */
+  sinceTurn: boolean;
+  /** Daily readings with an average since the last turn (or since start) */
+  readingsSinceTurn: number;
+  /** Latest average probe temperature, °F */
+  latestAvgF: number | null;
+  /** Hottest tier whose time requirement has been met since the turn → OK to turn */
+  ready: (typeof TURN_TIERS)[number] | null;
+  /** Tier the latest average sits in (null = below 55°C) */
+  band: (typeof TURN_TIERS)[number] | null;
+  /** Consecutive readings at/above `band` ending with the latest one */
+  streakAtBand: number;
+  /** Readings that `band` needs in a row */
+  needAtBand: number;
+}
+
+/**
+ * SFW turning guide from a build's sheet entries (oldest first, °F).
+ * Only readings after the most recent turn count.
+ */
+export function turningGuide(
+  entries: { average: number | null; turn?: boolean }[],
+): TurningGuide {
+  let lastTurn = -1;
+  entries.forEach((e, i) => { if (e.turn) lastTurn = i; });
+  const avgs = entries.slice(lastTurn + 1).map(e => e.average).filter((v): v is number => v !== null);
+  const latest = avgs.length ? avgs[avgs.length - 1] : null;
+  const trailing = (minF: number) => {
+    let n = 0;
+    for (let i = avgs.length - 1; i >= 0 && avgs[i] >= minF; i--) n++;
+    return n;
+  };
+  // Met at any point since the turn — a pile that held 66°C for 2 days and has
+  // since dipped is still OK to turn.
+  const metSomewhere = (minF: number, need: number) => {
+    let run = 0;
+    for (const v of avgs) { run = v >= minF ? run + 1 : 0; if (run >= need) return true; }
+    return false;
+  };
+  const ready = TURN_TIERS.find(t => metSomewhere(t.minF, turnTierReadings(t.hours))) ?? null;
+  const band = latest === null ? null : TURN_TIERS.find(t => latest >= t.minF) ?? null;
+  return {
+    sinceTurn: lastTurn >= 0,
+    readingsSinceTurn: avgs.length,
+    latestAvgF: latest,
+    ready,
+    band,
+    streakAtBand: band ? trailing(band.minF) : 0,
+    needAtBand: band ? turnTierReadings(band.hours) : 0,
+  };
+}
+
 // Temperature colour thresholds (in °F)
 export const TEMP_COLD_MAX = 100;
 export const TEMP_WARM_MAX = 130;

@@ -17,6 +17,7 @@ import { AnalysePage } from '@/pages/AnalysePage';
 import { CohortPage } from '@/pages/CohortPage';
 import { TypeVsTypePage } from '@/pages/TypeVsTypePage';
 import { SeasonalPage } from '@/pages/SeasonalPage';
+import { TurningBetaPage } from '@/pages/TurningBetaPage';
 import { SystemAnalysePage } from '@/pages/SystemAnalysePage';
 import { ComparePage } from '@/pages/ComparePage';
 import { TrialRunsPage } from '@/pages/TrialRunsPage';
@@ -28,6 +29,7 @@ import { SandboxProvider } from '@/contexts/SandboxProvider';
 import { PublicViewPage } from '@/pages/PublicViewPage';
 import { SampleEntryPage } from '@/pages/SampleEntryPage';
 import { ImpactReportPage } from '@/pages/ImpactReportPage';
+import { NetworkImpactPage } from '@/pages/NetworkImpactPage';
 import { PrintReportPage } from '@/pages/PrintReportPage';
 import { FeedbackPage } from '@/pages/FeedbackPage';
 
@@ -43,6 +45,8 @@ function AppRoutes() {
         <Route path="/view/compare" element={<ComparePage />} />
         {/* Public unlisted business impact report — the code in the URL is the access control */}
         <Route path="/impact/:code" element={<ImpactReportPage />} />
+        {/* Public whole-of-Green-Loop impact page (totals only, no business names) */}
+        <Route path="/impact" element={<NetworkImpactPage />} />
         {/* Public event / tour feedback form — see src/utils/feedbackEvents.ts */}
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/feedback/:eventId" element={<FeedbackPage />} />
@@ -67,6 +71,7 @@ function AppRoutes() {
               <Route path="/analyse/cohort" element={<CohortPage />} />
               <Route path="/analyse/vs" element={<TypeVsTypePage />} />
               <Route path="/analyse/seasonal" element={<SeasonalPage />} />
+              <Route path="/analyse/turning-beta" element={<TurningBetaPage />} />
               <Route path="/analyse/:systemId" element={<SystemAnalysePage />} />
               <Route path="/analyse/:systemId/print" element={<PrintReportPage />} />
               <Route path="/compare" element={<ComparePage />} />

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Trash2, ScanLine, Search, X, ChevronDown, ChevronUp, Camera, AlertTriangle, Store, CalendarDays, Flame, Leaf, Sprout, ArrowRight, Plus } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { useCompost } from '@/contexts/CompostContext';
-import { COMPOST_SYSTEMS, generateId } from '@/utils/config';
+import { generateId } from '@/utils/config';
+import { FARM_SYSTEMS } from '@/utils/farms';
 import { BinScanner, type ScanOutcome } from '@/components/BinScanner';
 import { BinMixBadge } from '@/components/BinMixBadge';
 import { BIN_TRACKER_URL, readCpByRow, mixForRow, type BinMix, type CpByRow } from '@/utils/binMix';
@@ -631,7 +632,7 @@ export function ManagePage() {
   [allBusinessNames, businesses]);
 
   function isCustom(id: string) {
-    return !COMPOST_SYSTEMS.some(s => s.id === id);
+    return !FARM_SYSTEMS.some(s => s.id === id);
   }
 
   async function handleDelete(id: string, name: string) {
