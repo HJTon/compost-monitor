@@ -109,9 +109,13 @@ export function binIsAtFarm(row: unknown[], request: Request, farmCol = BIN_FARM
   return farm.toLowerCase() === farmName(request).toLowerCase();
 }
 
-/** Response headers so the Netlify edge cache keeps each farm's responses apart. */
+/**
+ * Response headers so the Netlify edge cache keeps each farm's responses apart.
+ * `query` must stay: with Netlify-Vary set, the cache key otherwise dropped the query string, so
+ * ?tab=CC4 was served for ?tab=Batch 2 and every other pile (Nov-Dec 2026).
+ */
 export const FARM_VARY_HEADERS = {
-  'Netlify-Vary': 'header=X-Farm',
+  'Netlify-Vary': 'query,header=X-Farm',
   Vary: 'X-Farm',
 } as const;
 
