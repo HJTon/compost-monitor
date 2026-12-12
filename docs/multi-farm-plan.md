@@ -165,6 +165,12 @@ spreadsheet and repeat.
   set on Netlify as `COMPOST_SPREADSHEET_ID_KAHU_GLEN` / `COMPOST_DRIVE_FOLDER_ID_KAHU_GLEN`.
   Functions pick them up on the next deploy.
 
-## Still open
-- Step 5: create Kahu Glen's sheet and Drive folder, set the env vars, add its weather location,
-  and flip `MULTI_FARM_LIVE`.
+- **Step 5 done: live 2026-12-12 (commit d9d4dd9).** The Kahu Glen password hash and its
+  location (Paraite Road, RD 3, at the Paraite locality centre) are in `farms.ts`, and
+  `MULTI_FARM_LIVE` is on. Checked against the live site: Kahu Glen requests read and write the
+  Kahu Glen sheet, and Eudaimonia requests and old clients still get the original sheet.
+
+## Later
+- Step 4 (simple mode / feature flags): deferred. Kahu Glen has the same features.
+- Step 6 (yearly archive of finished build tabs): not started.
+- An exact Kahu Glen location, if the Paraite centre isn't close enough for weather.
