@@ -148,7 +148,23 @@ spreadsheet and repeat.
 - Not done: a Kahu Glen weather location (`location` in the farm config; until then the device
   uses Eudaimonia's or whatever is set in Settings).
 
+- **Step 3 done (not yet deployed):** the sign-in password picks the farm. Each farm's
+  `passwordHash` is in `src/utils/farms.ts`; make one with
+  `node scripts/hash-password.mjs "the password"`.
+  - The staff password (Eudaimonia's, unchanged) signs in to Eudaimonia and can switch farms,
+    from Settings → Farm or the Let's Build chips.
+  - A farm password locks the device to that farm. Settings says which farm, and the chips are
+    hidden.
+  - Devices already signed in count as staff.
+  - Before launch only the staff password works, so a Kahu Glen sign-in can't land in
+    Eudaimonia's sheet.
+
+- **2026-12-12:** the Eudaimonia sheet moved into the Sustainable Taranaki shared drive (same
+  ID). Kahu Glen's sheet ("Kahu Glenn SOURCE OF COMPOST TRUTH") and photo folder ("Kahu Glenn
+  Green Loop Farm Photos") were created there. The service account can edit both, and both are
+  set on Netlify as `COMPOST_SPREADSHEET_ID_KAHU_GLEN` / `COMPOST_DRIVE_FOLDER_ID_KAHU_GLEN`.
+  Functions pick them up on the next deploy.
+
 ## Still open
-- Step 3: the shared Kahu Glen password picks the farm at login.
 - Step 5: create Kahu Glen's sheet and Drive folder, set the env vars, add its weather location,
   and flip `MULTI_FARM_LIVE`.

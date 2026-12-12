@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react';
-import { FARMS, multiFarmLive } from '@/utils/farms';
+import { FARMS, canSwitchFarms, multiFarmLive } from '@/utils/farms';
 
 interface FarmPickerProps {
   /** Farms that have bins in the list, with their counts. */
@@ -17,6 +17,9 @@ export function FarmPicker({ farms, total, value, onChange }: FarmPickerProps) {
   // (even one with no bins ready) and drop "All farms". Before that, keep a remembered farm
   // visible even when it has no bins ready right now.
   const live = multiFarmLive();
+  // A device locked to its farm (signed in with that farm's password) only ever sees its own
+  // bins, so there's nothing to choose.
+  if (live && !canSwitchFarms()) return null;
   const options = live
     ? FARMS.map(f => ({ name: f.name, count: farms.find(x => x.name === f.name)?.count ?? 0 }))
     : value && !farms.some(f => f.name === value) ? [...farms, { name: value, count: 0 }] : farms;

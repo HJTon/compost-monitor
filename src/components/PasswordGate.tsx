@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react';
+import { farmForPasswordHash, signInToFarm } from '@/utils/farms';
 
 // Simple client-side password gate. Not high-security — just prevents
 // accidental edits by casual visitors. The data itself is public via
 // the Google Sheets API anyway.
+//
+// The password also picks the farm: each farm's password hash lives in src/utils/farms.ts.
+// The staff (Eudaimonia) password can switch farms; a farm password locks the device to it.
 
 const STORAGE_KEY = 'compost_auth';
-
-// SHA-256 hash of the password, computed once and hardcoded.
-// To change the password, update this hash.
-const PASSWORD_HASH = 'ec407bb3b370f28fe7f90a00bc3ab642e0434bae596019039e29aee8bb005d33';
 
 async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
@@ -35,8 +35,15 @@ export function PasswordGate({ children }: { children: ReactNode }) {
     setChecking(true);
     setError(false);
     const hash = await sha256(input.trim());
-    if (hash === PASSWORD_HASH) {
+    const farm = farmForPasswordHash(hash);
+    if (farm) {
       localStorage.setItem(STORAGE_KEY, 'true');
+      // A farm password can move the device to another farm. Its database and the farm tag on
+      // requests are fixed when the app loads, so reload into the new farm.
+      if (signInToFarm(farm)) {
+        window.location.reload();
+        return;
+      }
       setAuthed(true);
     } else {
       setError(true);

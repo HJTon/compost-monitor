@@ -4,6 +4,7 @@ import { RefreshCw, MapPin, Download, CheckCircle, Share, Package, FlaskConical,
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { useCompost } from '@/contexts/CompostContext';
+import { FARMS, canSwitchFarms, currentFarm, multiFarmLive } from '@/utils/farms';
 
 const APP_VERSION = __APP_VERSION__;
 const BUILD_TIME = __BUILD_TIME__;
@@ -104,6 +105,42 @@ export function SettingsPage() {
       <Header title="Settings" showBack />
 
       <div className="p-4 space-y-4">
+        {/* Farm — which farm's sheet and data this device uses. Staff can switch; a device
+            signed in with a farm's own password stays on that farm. */}
+        {multiFarmLive() && (
+          <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div className="flex items-center gap-2 mb-1">
+              <MapPin size={18} className="text-green-primary" />
+              <h3 className="font-semibold text-gray-900">Farm</h3>
+            </div>
+            {canSwitchFarms() ? (
+              <>
+                <p className="text-xs text-gray-500 mb-3">
+                  Readings, builds and photos go to this farm. Switching reloads the app.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {FARMS.map(f => {
+                    const active = f.key === currentFarm().key;
+                    return (
+                      <button
+                        key={f.key}
+                        onClick={() => { void updateSettings({ currentFarm: f.name }); }}
+                        className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                          active ? 'bg-green-primary text-white border-green-primary' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        {f.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-gray-600">This device records for {currentFarm().name}.</p>
+            )}
+          </div>
+        )}
+
         {/* Practice space — safe place to learn the trial screens */}
         <button
           onClick={() => navigate('/sandbox')}

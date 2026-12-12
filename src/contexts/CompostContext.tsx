@@ -27,7 +27,7 @@ import {
   getNZDate,
   getNZTime,
 } from '@/utils/config';
-import { FARM_SYSTEMS, currentFarm, farmByName, multiFarmLive, switchFarm } from '@/utils/farms';
+import { FARM_SYSTEMS, canSwitchFarms, currentFarm, farmByName, multiFarmLive, switchFarm } from '@/utils/farms';
 
 export interface CompostContextType {
   entries: DailyEntry[];
@@ -1033,7 +1033,7 @@ export function CompostProvider({ children }: { children: ReactNode }) {
       const { currentFarm: picked, ...others } = partial;
       rest = others;
       const target = farmByName(picked);
-      if (target && target.key !== currentFarm().key) {
+      if (target && target.key !== currentFarm().key && canSwitchFarms()) {
         const unsent = pendingCount > 0
           ? `
 
