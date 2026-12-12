@@ -3,6 +3,7 @@ import { CompostProvider, useCompost } from '@/contexts/CompostContext';
 import { ToastContainer } from '@/components/Toast';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { PasswordGate } from '@/components/PasswordGate';
+import { FarmTheme } from '@/components/FarmBanner';
 import { LandingPage } from '@/pages/LandingPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DailyEntryPage } from '@/pages/DailyEntryPage';
@@ -51,6 +52,7 @@ function AppRoutes() {
         {/* Protected routes — password required */}
         <Route path="/*" element={
           <PasswordGate>
+            <FarmTheme />
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />

@@ -11,6 +11,14 @@
   --color-temp-danger: #EF4444;
 }
 
+/* Farm colours (set by FarmTheme on the signed-in app). Every bg-/text-green-primary and
+   green-dark in the app follows these, so a farm only needs its two greens here.
+   Kahu Glen: feijoa olive. White text on it passes WCAG AA. */
+[data-farm="kahu-glen"] {
+  --color-green-primary: #566B1F;
+  --color-green-dark: #43541A;
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }

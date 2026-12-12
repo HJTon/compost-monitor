@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Settings } from 'lucide-react';
+import { FarmStrip } from '@/components/FarmBanner';
 
 interface HeaderProps {
   title: string;
@@ -14,7 +15,9 @@ export function Header({ title, showBack = false, onBack }: HeaderProps) {
   const isDashboard = location.pathname === '/';
 
   return (
-    <header className="bg-green-primary text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
+    <div className="sticky top-0 z-50 shadow-md">
+    <FarmStrip />
+    <header className="bg-green-primary text-white px-4 py-3 flex items-center justify-between">
       <div className="flex items-center gap-3">
         {showBack && !isDashboard && (
           <button
@@ -36,5 +39,6 @@ export function Header({ title, showBack = false, onBack }: HeaderProps) {
         </button>
       )}
     </header>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Thermometer, Hammer, TrendingUp, Settings2, Settings } from 'lucide-react';
+import { FarmPill } from '@/components/FarmBanner';
 
 function formatUpdated(iso: string): string {
   try {
@@ -29,6 +30,9 @@ export function LandingPage() {
       >
         <Settings size={20} />
       </button>
+
+      {/* Which farm this device is on (staff, or a farm other than Eudaimonia) */}
+      <FarmPill />
 
       {/* Branding */}
       <div className="flex flex-col items-center pt-6 gap-3">
