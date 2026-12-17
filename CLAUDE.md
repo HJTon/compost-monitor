@@ -578,6 +578,8 @@ green-loop-collections, which sums every business's report so the network total 
 the sum of the business pages). Monitoring figures come from this site's
 `compost-impact-stats` function (piles monitored, check-ins, probe readings, piles that reached
 55 °C on 3 readings in a row — same rule as Compare / Turning beta), CDN-cached 10 minutes.
+Joe asked (2026-12-17) for the "piles that reached 55 °C" figure to be taken OFF both public
+pages; the function still returns `pilesReachedKill`, but don't show it publicly again unasked.
 
 Emissions are shown publicly as a **range**: low = official MfE factors, high = Green Loop's
 bokashi estimate. Don't average them. Fun comparisons live in `src/utils/funUnits.ts`, each with

@@ -72,7 +72,6 @@ export function ImpactEmbedPage() {
   ];
   if (stats && stats.pilesMonitored > 0) {
     counters.push(
-      { key: 'kill', label: `Compost piles that reached ${stats.killRule.tempC}°C for ${stats.killRule.readingsInARow} readings in a row`, to: stats.pilesReachedKill, format: (x) => `${fmtInt(x)} of ${fmtInt(stats.pilesMonitored)}`, source: `${sinceLabel(stats.firstReading)} · probe readings` },
       { key: 'probes', label: 'Compost temperatures logged', to: stats.probeReadings, format: fmtInt, source: `${fmtInt(stats.dailyReadings)} pile check-ins` },
     );
     const fc = stats.finishedCompost;

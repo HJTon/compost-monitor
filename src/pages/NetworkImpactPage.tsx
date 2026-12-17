@@ -125,21 +125,17 @@ export function NetworkImpactPage() {
           <section>
             <h2 className="font-semibold text-gray-800 px-1">Monitoring the compost</h2>
             <p className="text-xs text-gray-500 px-1 mb-2">
-              Every pile is temperature-checked with probes in the Compost Monitor app, so we can show it got hot enough to kill weed seeds and pathogens.
+              Every pile is temperature-checked with probes in the Compost Monitor app, so we can track how hot it gets as it breaks down.
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <Tile
-                label={`Piles that reached ${stats.killRule.tempC}°C for ${stats.killRule.readingsInARow} readings in a row`}
-                value={<CountUp to={stats.pilesReachedKill} format={(x) => `${fmtInt(x)} of ${fmtInt(stats.pilesMonitored)}`} />}
-                sub="Piles still heating up aren't counted until they get there."
-                source={`${sinceLabel(stats.firstReading)} · probe readings`}
-              />
+              <div className="col-span-2">
               <Tile
                 label="Probe temperatures logged"
                 value={<CountUp to={stats.probeReadings} format={fmtInt} />}
                 sub={`across ${fmtInt(stats.dailyReadings)} pile check-ins`}
                 source={`${sinceLabel(stats.firstReading)} · Compost Monitor`}
               />
+              </div>
               {stats.finishedCompost && stats.finishedCompost.piles > 0 && (
                 <div className="col-span-2">
                   <Tile
